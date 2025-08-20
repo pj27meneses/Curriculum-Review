@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Score Calculator</title>
+    <!-- Use the Inter font from Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- Load Tailwind CSS for modern styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4">
+
+    <!-- Main container for the calculator card -->
+    <div class="bg-white p-8 md:p-10 rounded-3xl shadow-2xl w-full max-w-md space-y-6">
+
+        <!-- Title section -->
+        <div class="text-center">
+            <h1 class="text-3xl md:text-4xl font-extrabold text-gray-800">Score Calculator</h1>
+            <p class="text-gray-500 mt-2">Find the average, highest, and lowest scores.</p>
+        </div>
+
+        <!-- Input section -->
+        <div class="space-y-4">
+            <!-- New input for the highest possible score -->
+            <div>
+                <label for="maxScoreInput" class="block text-gray-700 font-medium">Highest Possible Score</label>
+                <input type="text" id="maxScoreInput" placeholder="e.g., 100"
+                    class="w-full p-3 border-2 border-gray-300 rounded-xl focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition-all duration-200" />
+            </div>
+
+            <!-- Input for the raw scores -->
+            <div>
+                <label for="scoresInput" class="block text-gray-700 font-medium">Enter raw scores (e.g., 85 92 78)</label>
+                <input type="text" id="scoresInput" placeholder="Enter scores separated by spaces"
+                    class="w-full p-3 border-2 border-gray-300 rounded-xl focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition-all duration-200" />
+            </div>
+
+            <button id="calculateBtn"
+                class="w-full bg-indigo-600 text-white font-bold py-3 rounded-xl hover:bg-indigo-700 focus:outline-none focus:ring-4 focus:ring-indigo-300 transition-all duration-200 transform hover:scale-105 shadow-md">
+                Calculate Scores
+            </button>
+        </div>
+
+        <!-- Results section -->
+        <div id="resultsContainer" class="space-y-4 text-center">
+            <div id="errorMessage" class="text-red-500 font-semibold hidden"></div>
+            
+            <div id="averageResult" class="bg-gray-100 p-4 rounded-xl flex items-center justify-between shadow-inner">
+                <span class="text-gray-600">Average Score:</span>
+                <span id="averageScore" class="text-2xl font-bold text-indigo-600">--</span>
+            </div>
+
+            <div id="highestResult" class="bg-gray-100 p-4 rounded-xl flex items-center justify-between shadow-inner">
+                <span class="text-gray-600">Highest Score:</span>
+                <span id="highestScore" class="text-2xl font-bold text-green-600">--</span>
+            </div>
+
+            <div id="lowestResult" class="bg-gray-100 p-4 rounded-xl flex items-center justify-between shadow-inner">
+                <span class="text-gray-600">Lowest Score:</span>
+                <span id="lowestScore" class="text-2xl font-bold text-red-600">--</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Get references to the HTML elements
+        const scoresInput = document.getElementById('scoresInput');
+        const maxScoreInput = document.getElementById('maxScoreInput'); // New element reference
+        const calculateBtn = document.getElementById('calculateBtn');
+        const averageScoreSpan = document.getElementById('averageScore');
+        const highestScoreSpan = document.getElementById('highestScore');
+        const lowestScoreSpan = document.getElementById('lowestScore');
+        const errorMessageDiv = document.getElementById('errorMessage');
+
+        // Add an event listener to the button to perform calculations when clicked
+        calculateBtn.addEventListener('click', () => {
+            // Get the user's input and trim any extra spaces
+            const inputString = scoresInput.value.trim();
+            const maxScoreString = maxScoreInput.value.trim();
+
+            // Clear previous results and error messages
+            averageScoreSpan.textContent = '--';
+            highestScoreSpan.textContent = '--';
+            lowestScoreSpan.textContent = '--';
+            errorMessageDiv.textContent = '';
+            errorMessageDiv.classList.add('hidden');
+
+            // --- Validation for the highest possible score ---
+            if (maxScoreString === '' || isNaN(parseFloat(maxScoreString))) {
+                errorMessageDiv.textContent = 'Please enter a valid number for the highest possible score.';
+                errorMessageDiv.classList.remove('hidden');
+                return;
+            }
+            const maxScore = parseFloat(maxScoreString);
+            if (maxScore <= 0) {
+                errorMessageDiv.textContent = 'Highest possible score must be a positive number.';
+                errorMessageDiv.classList.remove('hidden');
+                return;
+            }
+
+            // If the input is empty, show an error and stop
+            if (inputString === '') {
+                errorMessageDiv.textContent = 'Please enter at least one score.';
+                errorMessageDiv.classList.remove('hidden');
+                return;
+            }
+
+            // Split the input string by spaces and convert each part to a number.
+            const scores = inputString
+                .split(' ')
+                .map(score => {
+                    const parsedScore = parseFloat(score.trim());
+                    return isNaN(parsedScore) ? null : parsedScore;
+                })
+                .filter(score => score !== null);
+
+            // If the filtered array is empty, it means no valid scores were entered
+            if (scores.length === 0) {
+                errorMessageDiv.textContent = 'Invalid input. Please enter numbers separated by spaces.';
+                errorMessageDiv.classList.remove('hidden');
+                return;
+            }
+
+            // Calculate the sum of all scores
+            const sum = scores.reduce((total, score) => total + score, 0);
+
+            // Calculate the average score as a percentage of the highest possible score.
+            // --- The calculation logic was updated here ---
+            const average = ((sum / scores.length) / maxScore) * 100;
+
+            // Find the highest score using Math.max.
+            const highest = Math.max(...scores);
+
+            // Find the lowest score using Math.min.
+            const lowest = Math.min(...scores);
+
+            // Update the HTML elements with the calculated values
+            // Use .toFixed(1) to format the average percentage
+            averageScoreSpan.textContent = `${average.toFixed(1)}%`;
+            highestScoreSpan.textContent = `${highest}`;
+            lowestScoreSpan.textContent = `${lowest}`;
+        });
+    </script>
+
+</body>
+</html>
